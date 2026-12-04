@@ -4,6 +4,7 @@ import {
   createRequest,
   updateRequest,
   deleteRequest,
+  updateRequestStatus,
 } from '../api/requestApi.js';
 import '../components/bloodbank.css';
 
@@ -20,7 +21,7 @@ const initialFormState = {
   requestedDate: getTodayDateString(),
 };
 
-function BloodRequestPage({ initialBloodGroup = '', onNavigateDashboard }) {
+function BloodRequestPage({ initialBloodGroup = '', onNavigateDashboard, currentUser, onLogin }) {
   const [requests, setRequests] = useState([]);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
@@ -31,6 +32,7 @@ function BloodRequestPage({ initialBloodGroup = '', onNavigateDashboard }) {
     ...initialFormState,
     bloodGroup: initialBloodGroup || '',
   });
+  const isAdmin = currentUser?.role === 'ADMIN';
 
   useEffect(() => {
     let isMounted = true;
@@ -61,6 +63,10 @@ function BloodRequestPage({ initialBloodGroup = '', onNavigateDashboard }) {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (!currentUser) {
+      setError('Please log in to create or update a blood request.');
+      return;
+    }
     setSubmitting(true);
     setSuccess('');
     setError('');
@@ -116,6 +122,17 @@ function BloodRequestPage({ initialBloodGroup = '', onNavigateDashboard }) {
     setSuccess('');
     setError('');
     document.getElementById('request-form')?.scrollIntoView({ behavior: 'smooth' });
+  };
+
+  const handleStatus = async (id, status) => {
+    try {
+      setError('');
+      const updated = await updateRequestStatus(id, status);
+      setRequests((current) => current.map((item) => (item.id === id ? updated : item)));
+      setSuccess(`Blood request ${status.toLowerCase()}.`);
+    } catch (err) {
+      setError(err.message || 'Failed to update blood request status.');
+    }
   };
 
   const handleCancelEdit = () => {
@@ -194,6 +211,17 @@ function BloodRequestPage({ initialBloodGroup = '', onNavigateDashboard }) {
         </div>
       )}
 
+      {!currentUser && (
+        <div className="bb-alert bb-alert--error" role="alert">
+          Please log in to create or manage blood requests. You can still view all requests.
+          {onLogin && (
+            <button className="bb-button bb-button--ghost bb-button--sm" type="button" onClick={onLogin} style={{ marginLeft: '0.75rem' }}>
+              Login
+            </button>
+          )}
+        </div>
+      )}
+
       {/* Form Section */}
       <section id="request-form" className="bb-form" style={{ marginBottom: '2.5rem' }}>
         <div className="bb-form__header">
@@ -205,7 +233,7 @@ function BloodRequestPage({ initialBloodGroup = '', onNavigateDashboard }) {
           </h2>
           <p className="bb-form__subtitle">
             {editingId
-              ? 'Update the request details and status below.'
+              ? 'Update the request details below.'
               : 'Fill in patient and hospital details to submit an urgent blood requirement.'}
           </p>
         </div>
@@ -302,21 +330,12 @@ function BloodRequestPage({ initialBloodGroup = '', onNavigateDashboard }) {
               </select>
             </label>
 
-            <label className="bb-field">
-              <span className="bb-field__label">Status</span>
-              <select
-                className="bb-field__select"
-                name="status"
-                value={form.status}
-                onChange={handleChange}
-                required
-              >
-                <option value="Pending">Pending</option>
-                <option value="Approved">Approved</option>
-                <option value="Fulfilled">Fulfilled</option>
-                <option value="Cancelled">Cancelled</option>
-              </select>
-            </label>
+            {isAdmin && (
+              <label className="bb-field">
+                <span className="bb-field__label">Status</span>
+                <input className="bb-field__input" type="text" value={form.status} disabled />
+              </label>
+            )}
 
             <label className="bb-field">
               <span className="bb-field__label">Requested Date</span>
@@ -350,7 +369,7 @@ function BloodRequestPage({ initialBloodGroup = '', onNavigateDashboard }) {
               <button
                 className="bb-button bb-button--primary"
                 type="submit"
-                disabled={submitting}
+                disabled={submitting || !currentUser}
               >
                 {submitting
                   ? 'Saving...'
@@ -393,6 +412,7 @@ function BloodRequestPage({ initialBloodGroup = '', onNavigateDashboard }) {
             {requests.map((item) => {
               const urgencyColor = getUrgencyColor(item.urgency);
               const statusBadge = getStatusBadgeStyle(item.status);
+              const canEdit = isAdmin || currentUser?.email === item.ownerEmail;
 
               return (
                 <article className="bb-card" key={item.id}>
@@ -443,20 +463,40 @@ function BloodRequestPage({ initialBloodGroup = '', onNavigateDashboard }) {
                   </div>
 
                   <div className="bb-card__footer" style={{ borderTop: '1px solid rgba(191, 30, 46, 0.08)', paddingTop: '0.8rem' }}>
-                    <button
-                      className="bb-button bb-button--ghost bb-button--sm"
-                      type="button"
-                      onClick={() => handleEdit(item)}
-                    >
-                      Edit
-                    </button>
-                    <button
-                      className="bb-button bb-button--danger bb-button--sm"
-                      type="button"
-                      onClick={() => handleDelete(item.id)}
-                    >
-                      Delete
-                    </button>
+                    {canEdit && (
+                      <button
+                        className="bb-button bb-button--ghost bb-button--sm"
+                        type="button"
+                        onClick={() => handleEdit(item)}
+                      >
+                        Edit
+                      </button>
+                    )}
+                    {isAdmin && (
+                      <>
+                        <button
+                          className="bb-button bb-button--primary bb-button--sm"
+                          type="button"
+                          onClick={() => handleStatus(item.id, 'APPROVED')}
+                        >
+                          Approve
+                        </button>
+                        <button
+                          className="bb-button bb-button--ghost bb-button--sm"
+                          type="button"
+                          onClick={() => handleStatus(item.id, 'REJECTED')}
+                        >
+                          Reject
+                        </button>
+                        <button
+                          className="bb-button bb-button--danger bb-button--sm"
+                          type="button"
+                          onClick={() => handleDelete(item.id)}
+                        >
+                          Delete
+                        </button>
+                      </>
+                    )}
                   </div>
                 </article>
               );

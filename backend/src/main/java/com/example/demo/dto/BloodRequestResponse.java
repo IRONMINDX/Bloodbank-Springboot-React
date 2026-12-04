@@ -13,6 +13,7 @@ public class BloodRequestResponse {
     private String urgency;
     private String status;
     private LocalDate requestedDate;
+    private String ownerEmail;
 
     public Long getId() {
         return id;
@@ -84,5 +85,13 @@ public class BloodRequestResponse {
 
     public void setRequestedDate(LocalDate requestedDate) {
         this.requestedDate = requestedDate;
+    }
+
+    public String getOwnerEmail() {
+        return ownerEmail;
+    }
+
+    public void setOwnerEmail(String ownerEmail) {
+        this.ownerEmail = ownerEmail;
     }
 }

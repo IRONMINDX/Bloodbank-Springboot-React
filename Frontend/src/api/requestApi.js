@@ -39,7 +39,7 @@ async function handleResponse(response) {
  * GET /api/requests
  */
 export async function getAllRequests() {
-  const response = await fetch(API_BASE_URL);
+  const response = await fetch(API_BASE_URL, { credentials: 'include' });
   return handleResponse(response);
 }
 
@@ -48,7 +48,7 @@ export async function getAllRequests() {
  * GET /api/requests/{id}
  */
 export async function getRequestById(id) {
-  const response = await fetch(`${API_BASE_URL}/${id}`);
+  const response = await fetch(`${API_BASE_URL}/${id}`, { credentials: 'include' });
   return handleResponse(response);
 }
 
@@ -59,6 +59,7 @@ export async function getRequestById(id) {
 export async function createRequest(requestData) {
   const response = await fetch(API_BASE_URL, {
     method: 'POST',
+    credentials: 'include',
     headers: {
       'Content-Type': 'application/json',
     },
@@ -74,6 +75,7 @@ export async function createRequest(requestData) {
 export async function updateRequest(id, requestData) {
   const response = await fetch(`${API_BASE_URL}/${id}`, {
     method: 'PUT',
+    credentials: 'include',
     headers: {
       'Content-Type': 'application/json',
     },
@@ -89,6 +91,19 @@ export async function updateRequest(id, requestData) {
 export async function deleteRequest(id) {
   const response = await fetch(`${API_BASE_URL}/${id}`, {
     method: 'DELETE',
+    credentials: 'include',
+  });
+  return handleResponse(response);
+}
+
+export async function updateRequestStatus(id, status) {
+  const response = await fetch(`${API_BASE_URL}/${id}/status`, {
+    method: 'PUT',
+    credentials: 'include',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ status }),
   });
   return handleResponse(response);
 }

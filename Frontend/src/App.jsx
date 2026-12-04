@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { getCurrentUser, logout } from './api/authApi.js';
 import { getAllInventory } from './api/inventoryApi.js';
 import BloodCard from './components/BloodCard.jsx';
 import DonorForm from './components/DonorForm.jsx';
@@ -15,6 +16,7 @@ function App() {
   const [loadingInventory, setLoadingInventory] = useState(true);
   const [inventoryError, setInventoryError] = useState('');
   const [selectedBloodGroup, setSelectedBloodGroup] = useState('');
+  const [currentUser, setCurrentUser] = useState(null);
 
   useEffect(() => {
     let isMounted = true;
@@ -38,6 +40,21 @@ function App() {
     };
   }, []);
 
+  useEffect(() => {
+    getCurrentUser().then(setCurrentUser).catch(() => setCurrentUser(null));
+  }, []);
+
+  const handleLogout = async () => {
+    try {
+      await logout();
+    } finally {
+      setCurrentUser(null);
+      setPage('dashboard');
+    }
+  };
+
+  const navbarUserProps = { user: currentUser, onLogout: handleLogout };
+
   const handleRequest = (bloodGroup) => {
     setSelectedBloodGroup(bloodGroup || '');
     setPage('requests');
@@ -59,6 +76,7 @@ function App() {
           ]}
           actionLabel="Sign Up"
           onAction={() => setPage('signup')}
+          {...navbarUserProps}
         />
 
         <main className="bb-shell" style={{ padding: '2rem 0 3rem' }}>
@@ -76,7 +94,10 @@ function App() {
               </button>
             </div>
 
-            <Login onSubmit={() => setPage('dashboard')} onSwitchToSignup={() => setPage('signup')} />
+            <Login onSubmit={(user) => {
+              setCurrentUser(user);
+              setPage('dashboard');
+            }} onSwitchToSignup={() => setPage('signup')} />
           </section>
         </main>
       </div>
@@ -95,6 +116,7 @@ function App() {
           ]}
           actionLabel="Login"
           onAction={() => setPage('login')}
+          {...navbarUserProps}
         />
 
         <main className="bb-shell" style={{ padding: '2rem 0 3rem' }}>
@@ -112,7 +134,7 @@ function App() {
               </button>
             </div>
 
-            <Signup onSubmit={() => setPage('dashboard')} onSwitchToLogin={() => setPage('login')} />
+            <Signup onSubmit={() => setPage('login')} onSwitchToLogin={() => setPage('login')} />
           </section>
         </main>
       </div>
@@ -132,12 +154,15 @@ function App() {
           ]}
           actionLabel="Go to Dashboard"
           onAction={() => setPage('dashboard')}
+          {...navbarUserProps}
         />
 
         <main className="bb-shell" style={{ padding: '2rem 0 3rem' }}>
           <BloodRequestPage
             initialBloodGroup={selectedBloodGroup}
             onNavigateDashboard={() => setPage('dashboard')}
+            currentUser={currentUser}
+            onLogin={() => setPage('login')}
           />
         </main>
 
@@ -162,6 +187,7 @@ function App() {
           setPage('requests');
         }}
         actionLabel="Emergency Request"
+        {...navbarUserProps}
       />
 
       <main id="home" className="bb-shell" style={{ padding: '2rem 0 3rem' }}>

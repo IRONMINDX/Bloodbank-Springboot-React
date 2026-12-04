@@ -15,6 +15,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import com.example.demo.dto.UserRequest;
 import com.example.demo.dto.UserResponse;
+import com.example.demo.entity.Role;
 import com.example.demo.entity.User;
 import com.example.demo.repository.UserRepository;
 
@@ -40,6 +41,7 @@ class UserServiceTest {
 
         assertEquals("Signup successful", response.getMessage());
         assertEquals(request.getEmail(), response.getEmail());
+        assertEquals(Role.USER, response.getRole());
         verify(userRepository).save(org.mockito.ArgumentMatchers.any(User.class));
     }
 
@@ -59,10 +61,12 @@ class UserServiceTest {
         user.setPassword(request.getPassword());
         when(userRepository.findByEmail(request.getEmail())).thenReturn(Optional.of(user));
 
-        UserResponse response = userService.login(request);
+        jakarta.servlet.http.HttpSession session = org.mockito.Mockito.mock(jakarta.servlet.http.HttpSession.class);
+        UserResponse response = userService.login(request, session);
 
         assertEquals("Login successful", response.getMessage());
         assertEquals(request.getEmail(), response.getEmail());
+        assertEquals(Role.USER, response.getRole());
     }
 
     @Test
@@ -73,7 +77,8 @@ class UserServiceTest {
         user.setPassword("different-password");
         when(userRepository.findByEmail(request.getEmail())).thenReturn(Optional.of(user));
 
-        assertThrows(InvalidCredentialsException.class, () -> userService.login(request));
+        jakarta.servlet.http.HttpSession session = org.mockito.Mockito.mock(jakarta.servlet.http.HttpSession.class);
+        assertThrows(InvalidCredentialsException.class, () -> userService.login(request, session));
     }
 
     private UserRequest validRequest() {

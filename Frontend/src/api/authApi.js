@@ -47,6 +47,7 @@ async function handleResponse(response) {
 export async function signup(userData) {
   const response = await fetch(`${API_BASE_URL}/signup`, {
     method: 'POST',
+    credentials: 'include',
     headers: {
       'Content-Type': 'application/json',
     },
@@ -62,10 +63,26 @@ export async function signup(userData) {
 export async function login(userData) {
   const response = await fetch(`${API_BASE_URL}/login`, {
     method: 'POST',
+    credentials: 'include',
     headers: {
       'Content-Type': 'application/json',
     },
     body: JSON.stringify(userData),
+  });
+  return handleResponse(response);
+}
+
+export async function getCurrentUser() {
+  const response = await fetch(`${API_BASE_URL}/me`, {
+    credentials: 'include',
+  });
+  return handleResponse(response);
+}
+
+export async function logout() {
+  const response = await fetch(`${API_BASE_URL}/logout`, {
+    method: 'POST',
+    credentials: 'include',
   });
   return handleResponse(response);
 }

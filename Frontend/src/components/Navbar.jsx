@@ -11,6 +11,8 @@ function Navbar({
   ],
   onAction,
   actionLabel = 'Emergency Request',
+  user,
+  onLogout,
 }) {
   const [open, setOpen] = useState(false);
 
@@ -58,9 +60,19 @@ function Navbar({
               </a>
             ))}
           </div>
+          {user && (
+            <span style={{ color: 'var(--bb-muted)', fontSize: '0.85rem', fontWeight: 700 }}>
+              {user.email} ({user.role})
+            </span>
+          )}
           <button className="bb-button bb-button--primary" type="button" onClick={onAction}>
             {actionLabel}
           </button>
+          {user && (
+            <button className="bb-button bb-button--ghost" type="button" onClick={onLogout}>
+              Logout
+            </button>
+          )}
         </nav>
       </div>
     </header>
